@@ -8,8 +8,8 @@
 <title>Party HQ · Frank Christmas Eve</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="invite.css?v=20261113141651">
-<link rel="stylesheet" href="admin.css?v=20261113141651">
+<link rel="stylesheet" href="invite.css?v=20261213194353">
+<link rel="stylesheet" href="admin.css?v=20261213194353">
 
 
 
@@ -35,7 +35,8 @@
 
 
 
-<script id="buildcheck">window.BUILD="20261113141651";fetch("version.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.v!==window.BUILD&&sessionStorage.getItem("xmas-reloaded")!==j.v){sessionStorage.setItem("xmas-reloaded",j.v);return fetch(location.pathname,{cache:"reload"}).then(()=>location.reload())}}).catch(()=>{})</script>
+
+<script id="buildcheck">window.BUILD="20261213194353";fetch("version.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.v!==window.BUILD&&sessionStorage.getItem("xmas-reloaded")!==j.v){sessionStorage.setItem("xmas-reloaded",j.v);return fetch(location.pathname,{cache:"reload"}).then(()=>location.reload())}}).catch(()=>{})</script>
 </head>
 <body class="admin">
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -105,8 +106,18 @@
 </div>
 <dialog id="editDlg" class="edit-dlg">
   <form method="dialog" id="editForm">
-    <h3>✏️ Edit household</h3>
+    <h3>✏️ Edit household &amp; RSVP</h3>
     <label>Household name<input id="edName" maxlength="80" required></label>
+    <fieldset class="ed-rsvp" id="edRsvp">
+      <legend>Their RSVP answer</legend>
+      <label>Answer<select id="edStatus"><option value="none">No reply yet</option><option value="yes">Yes 🎄</option><option value="maybe">Maybe</option><option value="no">No</option></select></label>
+      <div class="ed-counts" id="edCounts">
+        <label>👨‍👩 Adults<input id="edAdults" type="number" inputmode="numeric" min="0" max="30" step="1" value="0"></label>
+        <label>🧒 Kids<input id="edKids" type="number" inputmode="numeric" min="0" max="30" step="1" value="0"></label>
+      </div>
+      <label>Their note / message<textarea id="edNote" rows="3" maxlength="500"></textarea></label>
+      <div id="edRsvpErr" class="email-hint err" hidden></div>
+    </fieldset>
     <label>Emails <small>(comma, space or new line between them)</small><textarea id="edEmails" rows="3" maxlength="2000" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
     <div id="edHint" class="email-hint" hidden></div>
     <label>Private memo<input id="edMemo" maxlength="300"></label>
@@ -115,6 +126,6 @@
   </form>
 </dialog>
 <div id="toast" class="toast" hidden></div>
-<script type="module" src="admin.js?v=20261113141651"></script>
+<script type="module" src="admin.js?v=20261213194353"></script>
 </body>
 </html>

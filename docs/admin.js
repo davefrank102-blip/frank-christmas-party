@@ -1,6 +1,6 @@
-import { db, withTimeout, mountCountdown, esc, PARTY } from "./shared.js?v=20261113141651";
+import { db, withTimeout, mountCountdown, esc, PARTY } from "./shared.js?v=20261213194353";
 import { collection, doc, onSnapshot, writeBatch, serverTimestamp, getDocs, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { parseEmails, parseBulkLine, MAX_EMAILS, emailHtml, emailText, mailtoUrl, copyRich, buildEml } from "./email.js?v=20261113141651";
+import { parseEmails, parseBulkLine, MAX_EMAILS, emailHtml, emailText, mailtoUrl, copyRich, buildEml } from "./email.js?v=20261213194353";
 
 const $ = (s) => document.querySelector(s);
 const KEY = new URLSearchParams(location.hash.slice(1)).get("k") || "";
@@ -75,7 +75,7 @@ function render() {
       <td class="note" data-l="Note">${esc(r.note || "")}</td>
       <td data-l="Seen">${r.openedAt ? `👀 <span class="memo">${esc(fmt(r.openedAt))}</span>` : '<span class="memo">not yet</span>'}</td>
       <td class="mailed" data-l="Emailed">${r.emailedAt ? `✅ <span class="memo">${esc(fmt(r.emailedAt))}${r.emailedVia === "eml" ? " · .eml" : ""}</span>` : '<span class="memo">not yet</span>'}</td>
-      <td class="acts"><button class="mail" data-a="mail" title="Copy the picture invite + open a new e-mail">✉️ Email invite</button><button data-a="eml" title="Download a draft e-mail (.eml) with the picture inside — opens in Outlook / Apple Mail">⬇ .eml</button><button class="copy" data-a="copy">🔗 Copy link</button><button data-a="msg" title="Copy a text-message invite">💬</button><button data-a="open" title="Preview invite">👁</button><button data-a="edit" title="Edit name, emails, memo">✏️</button><button class="del" data-a="del" title="Remove">🗑</button></td></tr>`; }).join("")
+      <td class="acts"><button class="editb" data-a="edit" title="Edit this response (name, RSVP, adults, kids, note, emails, memo)">✏️ Edit</button><button class="mail" data-a="mail" title="Copy the picture invite + open a new e-mail">✉️ Email invite</button><button data-a="eml" title="Download a draft e-mail (.eml) with the picture inside — opens in Outlook / Apple Mail">⬇ .eml</button><button class="copy" data-a="copy">🔗 Copy link</button><button data-a="msg" title="Copy a text-message invite">💬</button><button data-a="open" title="Preview invite">👁</button><button class="del" data-a="del" title="Remove">🗑</button></td></tr>`; }).join("")
     : `<tr><td colspan="8" style="text-align:center;color:#8a6a5a;padding:20px">${guests.size ? "Nobody in this group yet." : "No guests yet — add your first household above! 🎄"}</td></tr>`;
   const waiting = rs.filter((r) => !r.status || r.status === "none");
   $("#waiting").innerHTML = waiting.length ? waiting.map((r) => `<li>${esc(r.name)} ${r.openedAt ? "<small>(opened 👀)</small>" : "<small>(not opened)</small>"}</li>`).join("") : "<li>Everyone has answered! 🎉</li>";
@@ -192,9 +192,21 @@ let editing = null;
 function openEdit(t) {
   const g = guests.get(t); editing = t;
   $("#edName").value = g.name; $("#edMemo").value = g.memo || ""; $("#edEmails").value = (g.emails || []).join(", ");
+  const inv = invites.get(t); const has = !!inv;
+  $("#edRsvp").disabled = !has; $("#edRsvp").hidden = !has;
+  $("#edStatus").value = inv?.status && inv.status !== "none" ? inv.status : "none";
+  $("#edAdults").value = inv?.adults ?? 0; $("#edKids").value = inv?.kids ?? 0; $("#edNote").value = inv?.note || "";
+  edPaint(); $("#edRsvpErr").hidden = true;
   $("#edHint").hidden = true; $("#edReset").checked = false; $("#edResetWrap").hidden = !g.emailedAt;
   const dlg = $("#editDlg"); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
 }
+const edCounted = () => ["yes", "maybe"].includes($("#edStatus").value);
+function edPaint(fromChange) {
+  const on = edCounted(); $("#edCounts").classList.toggle("off", !on);
+  $("#edAdults").disabled = !on; $("#edKids").disabled = !on;
+  if (fromChange && on && +$("#edAdults").value + +$("#edKids").value === 0) $("#edAdults").value = 2;  // same default as the guest form
+}
+$("#edStatus").addEventListener("change", () => edPaint(true));
 $("#edEmails").addEventListener("input", (e) => checkEmails(e.target.value, $("#edHint")));
 $("#editForm").addEventListener("submit", async (e) => {
   if (e.submitter?.value !== "save") return;
@@ -203,11 +215,22 @@ $("#editForm").addEventListener("submit", async (e) => {
   const name = $("#edName").value.trim(), memo = $("#edMemo").value.trim().slice(0, 300);
   const emails = checkEmails($("#edEmails").value, $("#edHint")); if (!name || !emails) return;
   const upd = { name, memo: memo || deleteField(), emails: emails.length ? emails : deleteField() };
+  // RSVP fields (same shape the guest form writes: counts are 0 unless Yes/Maybe)
+  const inv = invites.get(t); let rsvp = null; const eb = $("#edRsvpErr"); eb.hidden = true;
+  if (inv) {
+    const status = $("#edStatus").value, on = ["yes", "maybe"].includes(status), note = $("#edNote").value.trim().slice(0, 500);
+    const num = (v) => Number.isInteger(+v) && +v >= 0 && +v <= 30 ? +v : NaN;
+    const adults = on ? num($("#edAdults").value) : 0, kids = on ? num($("#edKids").value) : 0;
+    if (Number.isNaN(adults) || Number.isNaN(kids)) { eb.textContent = "❌ Adults and kids must be whole numbers from 0 to 30"; eb.hidden = false; return; }
+    if (on && adults + kids === 0) { eb.textContent = "❌ A Yes / Maybe needs at least 1 adult or kid"; eb.hidden = false; return; }
+    const cur = { status: inv.status || "none", adults: inv.adults || 0, kids: inv.kids || 0, note: inv.note || "" };
+    if (status !== cur.status || adults !== cur.adults || kids !== cur.kids || note !== cur.note) rsvp = { status, adults, kids, note };
+  }
   if ($("#edReset").checked) { upd.emailedAt = deleteField(); upd.emailedVia = deleteField(); }
   const batch = writeBatch(db); batch.update(doc(db, "hosts", KEY, "guests", t), upd);
-  if (name !== g.name) batch.update(doc(db, "invites", t), { name });
+  if (name !== g.name || rsvp) batch.update(doc(db, "invites", t), { ...(name !== g.name ? { name } : {}), ...(rsvp ? { ...rsvp, updatedAt: serverTimestamp() } : {}) });
   $("#edSave").disabled = true;
-  try { await withTimeout(batch.commit()); $("#editDlg").close(); toast("Saved ✏️"); }
+  try { await withTimeout(batch.commit()); $("#editDlg").close(); toast(rsvp ? `Saved ✅ ${name}'s response updated` : "Saved ✏️", 3500); }
   catch (err) { console.error(err); alert("Couldn't save the change. Check your connection."); }
   finally { $("#edSave").disabled = false; }
 });

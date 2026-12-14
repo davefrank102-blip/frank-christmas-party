@@ -19,7 +19,8 @@ Edit `docs/config.js` → `PARTY.address` (replace `"TBD"`). Everything else (ti
    → round PNG cut-outs land in `docs/images/faces/` and `faces.json` is updated. Up to 12 elves show.
 
 ## Guests
-Add / rename / remove households and copy their personal links from the dashboard. Links are 24-char random tokens.
+Add / rename / remove households and copy their personal links from the dashboard.
+**✏️ Edit** on each row edits the household name, emails, memo **and the RSVP itself** (answer Yes/Maybe/No/No reply, adults, kids, note). It writes the same `invites/{token}` fields the guest form does, so no rules change was needed; guests still can only reach their own doc by token. Test: `ADMIN_KEY=… .venv/bin/python tools/e2e_edit.py [BASE]`. Links are 24-char random tokens.
 
 ## Security model
 - `invites/{token}`: anyone can GET a doc only by knowing its token; LIST is denied. Guests can change only status/adults/kids/note (validated), nothing else.
