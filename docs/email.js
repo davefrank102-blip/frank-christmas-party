@@ -1,6 +1,6 @@
 // Invite e-mail helpers: address parsing, rich HTML e-mail, plain text, mailto and .eml drafts.
-import { PARTY, hasAddress } from "./config.js?v=20261213194353";
-import { esc } from "./shared.js?v=20261213194353";
+import { PARTY, hasAddress } from "./config.js?v=20261223200225";
+import { esc } from "./shared.js?v=20261223200225";
 
 export const MAX_EMAILS = 10;
 const EMAIL_RE = /^[^\s@<>()",;:\\[\]]+@[^\s@<>()",;:\\[\]]+\.[A-Za-z]{2,}$/;
@@ -18,6 +18,75 @@ export function parseEmails(text) {
     const k = tok.toLowerCase(); if (seen.has(k)) continue; seen.add(k); emails.push(tok);
   }
   return { emails, bad };
+}
+
+/** Conservative mailto: length. Some clients truncate around 2000 characters. */
+export const MAILTO_SAFE_LEN = 1800;
+/** Gmail compose URLs can be longer than mailto:, but still have a practical ceiling. */
+export const GMAIL_SAFE_LEN = 8000;
+
+const rsvpOf = (r) => (r.status && r.status !== "none" ? r.status : "none");
+
+/**
+ * Collect BCC recipients from dashboard rows.
+ * filter: "all" | "yes" | "maybe" | "no" | "none"
+ * Dedupes emails case-insensitively and skips invalid addresses.
+ */
+export function collectBlast(rows, filter = "all") {
+  const matched = (rows || []).filter((r) => filter === "all" || rsvpOf(r) === filter);
+  const emails = [], seen = new Set(), missing = [], households = [];
+  let skippedInvalid = 0, dupes = 0;
+  for (const r of matched) {
+    const valid = [];
+    for (const raw of r.emails || []) {
+      const e = String(raw || "").trim();
+      if (!isEmail(e)) { skippedInvalid++; continue; }
+      valid.push(e);
+    }
+    if (!valid.length) { missing.push({ t: r.t, name: r.name || "" }); continue; }
+    households.push({ t: r.t, name: r.name || "", emails: valid });
+    for (const e of valid) {
+      const k = e.toLowerCase();
+      if (seen.has(k)) { dupes++; continue; }
+      seen.add(k);
+      emails.push(e);
+    }
+  }
+  return { emails, households, missing, skippedInvalid, dupes, matched: matched.length };
+}
+
+export const emailListText = (emails) => (emails || []).join(", ");
+
+const encMail = (e) => encodeURIComponent(e).replace(/%40/g, "@");
+
+/** mailto: with empty To and everyone in BCC. */
+export function blastMailtoUrl(emails, subject = "", body = "") {
+  const q = encodeURIComponent;
+  const bcc = (emails || []).map(encMail).join(",");
+  let url = "mailto:?bcc=" + bcc;
+  if (subject) url += "&subject=" + q(subject);
+  if (body) url += "&body=" + q(String(body).replace(/\n/g, "\r\n"));
+  return url;
+}
+
+/** Gmail compose window with everyone in BCC. */
+export function blastGmailUrl(emails, subject = "", body = "") {
+  const q = encodeURIComponent;
+  const p = ["view=cm", "fs=1", "bcc=" + q((emails || []).join(","))];
+  if (subject) p.push("su=" + q(subject));
+  if (body) p.push("body=" + q(body));
+  return "https://mail.google.com/mail/?" + p.join("&");
+}
+
+export function blastUrlCheck(emails, subject = "", body = "") {
+  const mailto = blastMailtoUrl(emails, subject, body);
+  const gmail = blastGmailUrl(emails, subject, body);
+  return {
+    mailto, gmail,
+    mailtoLen: mailto.length, gmailLen: gmail.length,
+    mailtoTooLong: mailto.length > MAILTO_SAFE_LEN,
+    gmailTooLong: gmail.length > GMAIL_SAFE_LEN,
+  };
 }
 
 /** One bulk line -> {name, emails, bad}. Accepts "The Smiths: a@x.com, b@y.com", "The Smiths - a@x.com" or "The Smiths a@x.com". */

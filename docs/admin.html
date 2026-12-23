@@ -8,8 +8,8 @@
 <title>Party HQ · Frank Christmas Eve</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="invite.css?v=20261213194353">
-<link rel="stylesheet" href="admin.css?v=20261213194353">
+<link rel="stylesheet" href="invite.css?v=20261223200225">
+<link rel="stylesheet" href="admin.css?v=20261223200225">
 
 
 
@@ -36,7 +36,10 @@
 
 
 
-<script id="buildcheck">window.BUILD="20261213194353";fetch("version.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.v!==window.BUILD&&sessionStorage.getItem("xmas-reloaded")!==j.v){sessionStorage.setItem("xmas-reloaded",j.v);return fetch(location.pathname,{cache:"reload"}).then(()=>location.reload())}}).catch(()=>{})</script>
+
+
+
+<script id="buildcheck">window.BUILD="20261223200225";fetch("version.json?"+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.v!==window.BUILD&&sessionStorage.getItem("xmas-reloaded")!==j.v){sessionStorage.setItem("xmas-reloaded",j.v);return fetch(location.pathname,{cache:"reload"}).then(()=>location.reload())}}).catch(()=>{})</script>
 </head>
 <body class="admin">
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -61,6 +64,16 @@
     <section class="grid2">
       <div class="card"><h3>RSVP breakdown</h3><div id="donut" class="chart"></div></div>
       <div class="card"><h3>Headcount</h3><div id="bars" class="chart"></div></div>
+    </section>
+
+    <section class="card blast-cta">
+      <div class="blast-cta-row">
+        <div>
+          <h3>✉️ Email everyone</h3>
+          <p class="sub">Send a last-minute update or reminder. Guest addresses stay hidden in BCC.</p>
+        </div>
+        <button class="btn" type="button" id="emailEveryone">✉️ Email Everyone</button>
+      </div>
     </section>
 
     <section class="card">
@@ -91,7 +104,7 @@
         </div>
       </div>
       <div class="table-wrap"><table class="guests"><thead><tr><th>Household</th><th>RSVP</th><th>👨‍👩 Adults</th><th>🧒 Kids</th><th>Note</th><th>Seen</th><th>Emailed</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-      <div class="list-foot"><button class="btn ghost" id="emailAll">✉️ Email all not-yet-emailed</button> <button class="btn ghost" id="csv">⬇ Export CSV</button></div>
+      <div class="list-foot"><button class="btn" type="button" id="emailEveryoneList">✉️ Email Everyone</button> <button class="btn ghost" id="emailAll">✉️ Email all not-yet-emailed</button> <button class="btn ghost" id="csv">⬇ Export CSV</button></div>
     </section>
 
     <section class="card">
@@ -104,6 +117,31 @@
   <div class="q-txt"><small id="qCount"></small><b id="qName"></b><span id="qTo"></span></div>
   <div class="q-btns"><button class="btn" id="qGo">✉️ Email invite</button><button class="btn ghost" id="qEml">⬇ .eml</button><button class="btn ghost" id="qSkip">Skip</button><button class="btn ghost" id="qStop">✕</button></div>
 </div>
+<dialog id="blastDlg" class="edit-dlg blast-dlg">
+  <form method="dialog" id="blastForm">
+    <h3>✉️ Email Everyone</h3>
+    <p class="blast-lead">Opens your mail with every matched guest in <b>BCC</b>, so households never see each other's addresses.</p>
+    <div class="filters blast-filters" id="blastFilters">
+      <button type="button" data-bf="all" class="on">All with email</button>
+      <button type="button" data-bf="yes">Yes</button>
+      <button type="button" data-bf="maybe">Maybe</button>
+      <button type="button" data-bf="no">No</button>
+      <button type="button" data-bf="none">No reply</button>
+    </div>
+    <div id="blastCounts" class="blast-counts"></div>
+    <div id="blastMissing" class="blast-missing" hidden></div>
+    <label>Subject <small>(optional)</small><input id="blastSubject" maxlength="200" placeholder="Christmas Eve update 🎄"></label>
+    <label>Message <small>(optional)</small><textarea id="blastBody" rows="5" maxlength="4000" placeholder="Quick party update or reminder…"></textarea></label>
+    <div id="blastWarn" class="email-hint err" hidden></div>
+    <div id="blastPreview" class="blast-preview" hidden></div>
+    <div class="dlg-btns blast-btns">
+      <button class="btn ghost" value="cancel" formnovalidate>Close</button>
+      <button class="btn ghost" type="button" id="blastCopy">📋 Copy Email List</button>
+      <button class="btn ghost" type="button" id="blastMail">📬 Open in Mail App</button>
+      <button class="btn" type="button" id="blastGmail">Open in Gmail</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="editDlg" class="edit-dlg">
   <form method="dialog" id="editForm">
     <h3>✏️ Edit household &amp; RSVP</h3>
@@ -126,6 +164,6 @@
   </form>
 </dialog>
 <div id="toast" class="toast" hidden></div>
-<script type="module" src="admin.js?v=20261213194353"></script>
+<script type="module" src="admin.js?v=20261223200225"></script>
 </body>
 </html>
