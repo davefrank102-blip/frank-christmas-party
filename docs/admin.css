@@ -111,3 +111,34 @@ table.guests{width:100%;border-collapse:collapse;font-size:15px}
 .ed-counts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ed-counts.off{opacity:.45}
 .edit-dlg .dlg-btns{position:sticky;bottom:-18px;background:#fffaf2;padding:10px 0 2px;margin-top:12px}
+
+/* email everyone */
+.blast-cta h3{margin-bottom:4px}
+.blast-cta .sub{text-align:left;margin:0}
+.blast-cta-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.blast-cta .btn{font-size:17px;padding:12px 20px}
+.list-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.blast-dlg{width:min(620px,calc(100% - 24px))}
+.blast-lead{margin:0 0 10px;color:#6b4a3a;font-size:14px}
+.blast-filters{margin:4px 0 10px}
+.blast-counts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.blast-counts div{background:#fff;border:2px solid #efe2cf;border-radius:12px;padding:10px 12px}
+.blast-counts b{display:block;font-size:22px;line-height:1.1}
+.blast-counts span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#8a6a5a}
+.blast-missing{background:#fff7e8;border:2px dashed #e3a400;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.blast-missing b{display:block;margin-bottom:6px;color:#7a5600}
+.blast-missing button{border:0;background:#fff;border-radius:8px;padding:4px 8px;margin:2px;font-weight:700;color:#1f5a8a}
+.blast-dlg label{display:block;font-weight:800;font-size:14px;margin:10px 0 0}
+.blast-dlg label input,.blast-dlg label textarea{margin-top:4px;font-weight:400;border:2px solid #efe2cf;border-radius:12px;padding:11px 12px;font:inherit;background:#fff;width:100%;box-sizing:border-box;font-size:16px}
+.blast-dlg label textarea{resize:vertical}
+.blast-preview{margin-top:8px;font-size:12px;color:#1f5a8a;word-break:break-all;max-height:72px;overflow:auto}
+.blast-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.blast-btns .btn{flex:none;white-space:nowrap;width:100%}
+.blast-btns #blastGmail{grid-column:1 / -1}
+#blastCopy.copied{background:var(--green);color:#fff;border-color:var(--green)}
+@media(max-width:700px){
+  .blast-cta .btn{width:100%}
+  .blast-counts{grid-template-columns:1fr 1fr}
+  .blast-btns{grid-template-columns:1fr}
+  .blast-btns #blastGmail{grid-column:auto}
+}

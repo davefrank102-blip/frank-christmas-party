@@ -38,5 +38,6 @@ Tap an elf for a random dance. Poses live in `tools/gen_dances.py` (readable pos
   Emails are stored only on the host-side record (`hosts/<host-key>/guests/{token}`), never in the public `invites/{token}` doc.
 - **✉️ Email invite** copies a rich HTML e-mail (picture + RSVP button + details) to the clipboard and opens a new e-mail to that household's addresses with a plain-text version (mailto can't carry pictures, so paste over the body). **⬇ .eml** downloads a draft (`X-Unsent: 1`, picture inline) that opens as an editable draft in Outlook / Apple Mail on a computer.
   Either one marks the household "Emailed". **✉️ Email all not-yet-emailed** walks through the rest one tap at a time.
+- **✉️ Email Everyone** opens a BCC blast for last-minute updates or reminders. Filter by RSVP (All with email / Yes / Maybe / No / No reply), see who is missing an address (tap a name to add one in ✏️ Edit), then **Open in Gmail**, **Open in Mail App**, or **Copy Email List**. Addresses are de-duplicated; if the mailto/Gmail link would be too long, the dashboard asks you to copy the list instead.
 - Invite picture: `docs/images/invite-card.jpg` (also the link-preview image) — rebuild with `.venv/bin/python tools/make_invite_card.py`.
 - Test: `.venv/bin/python tools/e2e_email.py [BASE]` (adds and deletes temporary TEST households).

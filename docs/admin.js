@@ -1,6 +1,6 @@
-import { db, withTimeout, mountCountdown, esc, PARTY } from "./shared.js?v=20261213194353";
+import { db, withTimeout, mountCountdown, esc, PARTY } from "./shared.js?v=20261223200225";
 import { collection, doc, onSnapshot, writeBatch, serverTimestamp, getDocs, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { parseEmails, parseBulkLine, MAX_EMAILS, emailHtml, emailText, mailtoUrl, copyRich, buildEml } from "./email.js?v=20261213194353";
+import { parseEmails, parseBulkLine, MAX_EMAILS, emailHtml, emailText, mailtoUrl, copyRich, buildEml, collectBlast, emailListText, blastUrlCheck } from "./email.js?v=20261223200225";
 
 const $ = (s) => document.querySelector(s);
 const KEY = new URLSearchParams(location.hash.slice(1)).get("k") || "";
@@ -45,6 +45,7 @@ function start() {
 }
 
 function rows() {
+  if (Array.isArray(globalThis.__HQ_TEST_ROWS)) return globalThis.__HQ_TEST_ROWS.slice().sort((a, b) => a.name.localeCompare(b.name));
   return [...guests.entries()].map(([t, g]) => ({ t, ...g, ...(invites.get(t) || {}), name: g.name, memo: g.memo || "" }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -79,6 +80,7 @@ function render() {
     : `<tr><td colspan="8" style="text-align:center;color:#8a6a5a;padding:20px">${guests.size ? "Nobody in this group yet." : "No guests yet — add your first household above! 🎄"}</td></tr>`;
   const waiting = rs.filter((r) => !r.status || r.status === "none");
   $("#waiting").innerHTML = waiting.length ? waiting.map((r) => `<li>${esc(r.name)} ${r.openedAt ? "<small>(opened 👀)</small>" : "<small>(not opened)</small>"}</li>`).join("") : "<li>Everyone has answered! 🎉</li>";
+  paintBlast();
 }
 
 function donut(T) {
@@ -190,7 +192,8 @@ $("#bulkAdd").addEventListener("click", async () => {
 // ---- edit dialog ----
 let editing = null;
 function openEdit(t) {
-  const g = guests.get(t); editing = t;
+  const g = guests.get(t) || (Array.isArray(globalThis.__HQ_TEST_ROWS) ? globalThis.__HQ_TEST_ROWS.find((r) => r.t === t) : null);
+  if (!g) return; editing = t;
   $("#edName").value = g.name; $("#edMemo").value = g.memo || ""; $("#edEmails").value = (g.emails || []).join(", ");
   const inv = invites.get(t); const has = !!inv;
   $("#edRsvp").disabled = !has; $("#edRsvp").hidden = !has;
@@ -278,3 +281,82 @@ $("#qGo").addEventListener("click", () => { const t = queue.shift(); emailInvite
 $("#qEml").addEventListener("click", () => { const t = queue.shift(); downloadEml(t); showQueue(); });
 $("#qSkip").addEventListener("click", () => { queue.shift(); showQueue(); });
 $("#qStop").addEventListener("click", () => { queue = []; showQueue(); });
+
+// ---- email everyone (BCC blast for updates / reminders) ----
+let blastFilter = "all";
+const blastDlgOpen = () => { const d = $("#blastDlg"); return d.open || d.hasAttribute("open"); };
+function blastDraft() {
+  return { subject: $("#blastSubject").value.trim(), body: $("#blastBody").value };
+}
+function paintBlast() {
+  if (!blastDlgOpen()) return;
+  const pack = collectBlast(rows(), blastFilter);
+  const nMail = pack.emails.length, nMiss = pack.missing.length;
+  $("#blastCounts").innerHTML = `<div><b>${nMail}</b><span>email${nMail === 1 ? "" : "s"} ready</span></div>
+    <div><b>${nMiss}</b><span>household${nMiss === 1 ? "" : "s"} missing email</span></div>`;
+  const miss = $("#blastMissing");
+  if (nMiss) {
+    miss.hidden = false;
+    miss.innerHTML = `<b>No email on file — tap a household to add one with ✏️</b>` +
+      pack.missing.map((m) => `<button type="button" data-t="${esc(m.t)}">${esc(m.name)}</button>`).join("");
+  } else { miss.hidden = true; miss.innerHTML = ""; }
+  const { subject, body } = blastDraft();
+  const chk = blastUrlCheck(pack.emails, subject, body);
+  const warn = $("#blastWarn");
+  const notes = [];
+  if (!nMail) notes.push("No email addresses match this filter yet.");
+  if (pack.dupes) notes.push(`${pack.dupes} duplicate address${pack.dupes === 1 ? "" : "es"} removed.`);
+  if (pack.skippedInvalid) notes.push(`${pack.skippedInvalid} stored address${pack.skippedInvalid === 1 ? "" : "es"} skipped as invalid.`);
+  if (chk.mailtoTooLong) notes.push(`This draft is too long for a safe mailto: link (${chk.mailtoLen} characters). Copy the email list and paste it into BCC, or shorten the message.`);
+  else if (chk.gmailTooLong) notes.push(`This draft may be too long for Gmail's compose link (${chk.gmailLen} characters). Copy the email list and paste it into BCC, or shorten the message.`);
+  warn.hidden = !notes.length; warn.className = "email-hint " + (chk.mailtoTooLong || chk.gmailTooLong || !nMail ? "err" : "ok");
+  warn.textContent = notes.join(" ");
+  const prev = $("#blastPreview");
+  prev.hidden = !nMail; prev.textContent = nMail ? "BCC: " + emailListText(pack.emails) : "";
+  $("#blastCopy").disabled = !nMail;
+  $("#blastMail").disabled = !nMail || chk.mailtoTooLong;
+  $("#blastGmail").disabled = !nMail || chk.gmailTooLong;
+}
+function openBlast() {
+  blastFilter = "all";
+  document.querySelectorAll("#blastFilters button").forEach((x) => x.classList.toggle("on", x.dataset.bf === "all"));
+  const dlg = $("#blastDlg"); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  paintBlast();
+}
+$("#emailEveryone").addEventListener("click", openBlast);
+$("#emailEveryoneList").addEventListener("click", openBlast);
+$("#blastForm").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) e.preventDefault(); });
+$("#blastFilters").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  blastFilter = b.dataset.bf;
+  document.querySelectorAll("#blastFilters button").forEach((x) => x.classList.toggle("on", x === b));
+  paintBlast();
+});
+$("#blastSubject").addEventListener("input", paintBlast);
+$("#blastBody").addEventListener("input", paintBlast);
+$("#blastMissing").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-t]"); if (!b) return;
+  openEdit(b.dataset.t);
+});
+$("#blastCopy").addEventListener("click", async () => {
+  const pack = collectBlast(rows(), blastFilter); if (!pack.emails.length) return;
+  const btn = $("#blastCopy");
+  try { await navigator.clipboard.writeText(emailListText(pack.emails)); toast("Email list copied"); }
+  catch { prompt("Copy this:", emailListText(pack.emails)); }
+  btn.classList.add("copied"); btn.textContent = "Copied!";
+  clearTimeout(btn.t); btn.t = setTimeout(() => { btn.classList.remove("copied"); btn.textContent = "📋 Copy Email List"; }, 1800);
+});
+$("#blastMail").addEventListener("click", () => {
+  const pack = collectBlast(rows(), blastFilter); if (!pack.emails.length) return;
+  const { subject, body } = blastDraft();
+  const chk = blastUrlCheck(pack.emails, subject, body);
+  if (chk.mailtoTooLong) { paintBlast(); return toast("List is too long for Mail — copy the emails instead", 4000); }
+  openMailto(chk.mailto);
+});
+$("#blastGmail").addEventListener("click", () => {
+  const pack = collectBlast(rows(), blastFilter); if (!pack.emails.length) return;
+  const { subject, body } = blastDraft();
+  const chk = blastUrlCheck(pack.emails, subject, body);
+  if (chk.gmailTooLong) { paintBlast(); return toast("Draft is too long for Gmail — copy the emails instead", 4000); }
+  window.open(chk.gmail, "_blank", "noopener");
+});
